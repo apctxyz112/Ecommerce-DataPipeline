@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: raw_silver
+    schema: raw_silver
+    description: "Cleaned & deduplicated Silver Delta Lake tables loaded into DuckDB."
+    tables:
+      - name: orders
+      - name: order_items
+      - name: order_payments
+      - name: order_reviews
+      - name: customers
+      - name: sellers
+      - name: products
+      - name: product_category_translation
+      - name: geolocation
