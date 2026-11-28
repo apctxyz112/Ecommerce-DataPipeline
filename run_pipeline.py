@@ -2,12 +2,12 @@
 
 Ingests unprocessed batches from `data_batches/` (created by `scripts/split_batches.py`
 and `scripts/generate_demo_data.py`), merges into Silver Delta Lake, loads into
-Snowflake Web (or local DuckDB), and executes dbt (SCD2 Snapshots, Incremental Facts,
+Snowflake (or local DuckDB), and executes dbt Core (SCD2 Snapshots, Incremental Facts,
 Gold BI Marts, and Data Quality Tests).
 
 Usage:
   python run_pipeline.py --target local --reset
-  python run_pipeline.py --target snowflake --dbt-cloud
+  python run_pipeline.py --target snowflake
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def print_verification_summary() -> None:
     print("================================================================")
 
 
-def run_batches_pipeline(target: str = "local", use_dbt_cloud: bool = False) -> None:
+def run_batches_pipeline(target: str = "local") -> None:
     """Process all unprocessed batches in `data_batches/` through Bronze -> Silver -> Gold."""
     print("\n=== Step 1: Ingesting unprocessed batches from data_batches/ -> Bronze Delta ===")
     ingested = ingest_batches_dir_to_bronze(BATCHES_DIR)
@@ -97,31 +97,24 @@ def run_batches_pipeline(target: str = "local", use_dbt_cloud: bool = False) -> 
         print("\n=== Step 3: ELT Load (Silver Delta -> Local DuckDB Staging) ===")
         load_silver_to_duckdb_stage()
 
-    if use_dbt_cloud:
-        print("\n=== Step 4: Triggering dbt Cloud (dbt Web) Job ===")
-        from src.warehouse.dbt_cloud_client import trigger_dbt_cloud_job
-
-        trigger_dbt_cloud_job(cause="run_pipeline.py", wait=True)
-    else:
-        dbt_target = "snowflake" if target == "snowflake" else "dev"
-        print(f"\n=== Step 4: dbt (target={dbt_target}) Staging -> Snapshot (SCD2) -> Marts -> Test ===")
-        _run_dbt(["run", "--select", "staging"], dbt_target)
-        _run_dbt(["snapshot"], dbt_target)
-        _run_dbt(["run", "--select", "marts"], dbt_target)
-        _run_dbt(["test"], dbt_target)
+    dbt_target = "snowflake" if target == "snowflake" else "dev"
+    print(f"\n=== Step 4: dbt Core (target={dbt_target}) Staging -> Snapshot (SCD2) -> Marts -> Test ===")
+    _run_dbt(["run", "--select", "staging"], dbt_target)
+    _run_dbt(["snapshot"], dbt_target)
+    _run_dbt(["run", "--select", "marts"], dbt_target)
+    _run_dbt(["test"], dbt_target)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Olist Medallion Data Pipeline Orchestrator")
     parser.add_argument("--reset", action="store_true", help="Reset state, Bronze, Silver, and Gold before running")
     parser.add_argument("--target", choices=["local", "snowflake"], default="local")
-    parser.add_argument("--dbt-cloud", action="store_true", help="Trigger dbt Cloud job instead of local dbt CLI")
     args = parser.parse_args()
 
     if args.reset:
         reset_environment()
 
-    run_batches_pipeline(target=args.target, use_dbt_cloud=args.dbt_cloud)
+    run_batches_pipeline(target=args.target)
     if args.target == "local":
         print_verification_summary()
 

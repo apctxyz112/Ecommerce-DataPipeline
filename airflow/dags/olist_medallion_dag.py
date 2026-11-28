@@ -1,11 +1,10 @@
-"""Apache Airflow DAG for the Olist Medallion Data Pipeline (Snowflake + dbt Web/CLI).
+"""Apache Airflow DAG for the Olist Medallion Data Pipeline (Snowflake + dbt Core).
 
 Orchestrates:
   1. Ingest new/unprocessed batches from `data_batches/` -> Bronze (Delta Lake)
   2. Incremental cleaning & Delta MERGE -> Silver (Delta Lake)
   3. ELT Load -> Snowflake (`RAW_SILVER` via Stage + COPY INTO) or Local DuckDB
-  4. dbt Transformations (SCD Type 2 Snapshots, Incremental Facts, BI Marts & Tests)
-     via dbt Cloud (dbt Web API) or local `dbt-snowflake` CLI
+  4. dbt Core Transformations (SCD Type 2 Snapshots, Incremental Facts, BI Marts & Tests)
 """
 
 from __future__ import annotations
@@ -58,19 +57,14 @@ def _task_load_to_warehouse(**_ctx) -> dict:
 
 
 def _task_run_dbt(**_ctx) -> None:
-    from src.config import DBT_CLOUD_CONFIG, DBT_DIR
-
-    if DBT_CLOUD_CONFIG["api_token"] and DBT_CLOUD_CONFIG["job_id"]:
-        from src.warehouse.dbt_cloud_client import trigger_dbt_cloud_job
-
-        trigger_dbt_cloud_job(cause="Airflow DAG olist_medallion_pipeline", wait=True)
-        return
+    from src.config import DBT_DIR
 
     dbt_target = "snowflake" if os.getenv("PIPELINE_TARGET", "snowflake").lower() == "snowflake" else "dev"
     env = os.environ.copy()
     env["DBT_TARGET"] = dbt_target
     env["USERPROFILE"] = str(DBT_DIR)
     env["HOME"] = str(DBT_DIR)
+    env["SNOWFLAKE_HOME"] = str(DBT_DIR)
     env["DBT_SEND_ANONYMOUS_USAGE_STATS"] = "false"
 
     for args in [
@@ -95,13 +89,13 @@ default_args = {
 }
 
 with DAG(
-    dag_id="olist_medallion_snowflake_pipeline",
+    dag_id="olist_medallion_pipeline",
     default_args=default_args,
-    description="End-to-end Olist ELT: Batches -> Bronze/Silver Delta -> Snowflake -> dbt (SCD2 & Incremental)",
+    description="End-to-end Olist ELT: Batches -> Bronze/Silver Delta -> Snowflake -> dbt Core (SCD2 & Incremental)",
     schedule="@daily",
     start_date=datetime(2026, 1, 1),
     catchup=False,
-    tags=["medallion", "snowflake", "dbt", "scd2", "incremental"],
+    tags=["medallion", "snowflake", "dbt-core", "scd2", "incremental"],
 ) as dag:
     ingest_bronze = PythonOperator(
         task_id="ingest_batches_to_bronze",
@@ -119,7 +113,7 @@ with DAG(
     )
 
     run_dbt = PythonOperator(
-        task_id="run_dbt_scd2_and_marts",
+        task_id="run_dbt_core_scd2_and_marts",
         python_callable=_task_run_dbt,
     )
 

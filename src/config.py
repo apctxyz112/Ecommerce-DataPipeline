@@ -35,14 +35,6 @@ SNOWFLAKE_CONFIG = {
     "schema": os.getenv("SNOWFLAKE_SCHEMA", "GOLD"),
 }
 
-# dbt Cloud (dbt Web) Configuration
-DBT_CLOUD_CONFIG = {
-    "base_url": os.getenv("DBT_CLOUD_BASE_URL", "https://jb682.us1.dbt.com").rstrip("/"),
-    "api_token": os.getenv("DBT_CLOUD_API_TOKEN", ""),
-    "account_id": os.getenv("DBT_CLOUD_ACCOUNT_ID", ""),
-    "job_id": os.getenv("DBT_CLOUD_JOB_ID", ""),
-}
-
 # dbt Project
 DBT_DIR = BASE_DIR / "dbt_project"
 
