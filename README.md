@@ -74,7 +74,7 @@ Pipeline áp dụng đầy đủ các kỹ thuật chuẩn công nghiệp: **Inc
 ```
 ecommerce-data-pipeline/
 │
-├── data kaggle/                         # 9 CSV gốc từ Kaggle Olist
+├── data/                                # 9 CSV gốc từ Kaggle Olist
 │
 ├── scripts/
 │   ├── split_batches.py                 # Chia data gốc thành N batch theo thời gian

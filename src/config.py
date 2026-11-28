@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-RAW_CSV_DIR = BASE_DIR / "data kaggle"
+RAW_CSV_DIR = BASE_DIR / "data"
 BATCHES_DIR = BASE_DIR / "data_batches"
 
 # Pipeline State (Processed batches & Delta versions)
